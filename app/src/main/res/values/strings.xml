@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FocusGuard</string>
+    <string name="accessibility_description">FocusGuard uses this service on your device only, to detect when Reels/Shorts or an app you marked as distracting is on screen and to block it. Screen content is never stored or sent anywhere.</string>
+    <string name="focus_channel_name">Focus session</string>
+    <string name="widget_description">Today at a glance: screen time, streak, Reels, app limits and focus.</string>
+</resources>

@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "_note": "Any listed viewId on screen (and visible) = match. ':id/x' is shorthand for '<packageName>:id/x'. Verified on-device 2026-11-24 (OnePlus CPH2487, Android 16) with `uiautomator dump`. Re-verify when Instagram/YouTube update.",
+  "features": [
+    {
+      "id": "instagram_reels",
+      "label": "Instagram Reels",
+      "packageName": "com.instagram.android",
+      "viewIds": [":id/clips_viewer_view_pager", ":id/like_button"],
+      "requireInteractionToRedetect": true,
+      "_chatContextNote": "reply_bar_edittext = reply box shown when a Reel is opened from a DM (taken from NoScroll's config; not yet verified on-device).",
+      "chatContextIds": [":id/reply_bar_edittext"]
+    },
+    {
+      "id": "youtube_shorts",
+      "label": "YouTube Shorts",
+      "packageName": "com.google.android.youtube",
+      "viewIds": [":id/reel_player_page_container", ":id/reel_recycler", ":id/reel_player_underlay"],
+      "requireInteractionToRedetect": true,
+      "minHeightFraction": 0.5,
+      "afterBlockClickIds": [":id/modern_miniplayer_close"]
+    }
+  ]
+}
