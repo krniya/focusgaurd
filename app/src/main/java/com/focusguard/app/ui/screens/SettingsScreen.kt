@@ -110,6 +110,7 @@ fun SettingsScreen(vm: SettingsViewModel) {
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     val accessibility = remember(tick) { Permissions.accessibilityEnabled(ctx) }
+    val overlay = remember(tick) { Permissions.canDrawOverlays(ctx) }
     val usageAccess = remember(tick) { vm.usage.hasPermission() }
     val notifications = remember(tick) { Permissions.notificationsAllowed(ctx) }
     val battery = remember(tick) { Permissions.batteryUnrestricted(ctx) }
@@ -124,9 +125,15 @@ fun SettingsScreen(vm: SettingsViewModel) {
 
             SectionHeader("Permissions")
             FgCard {
-                PermissionRow("Accessibility service", "Required. Detects Reels, Shorts and blocked apps.", accessibility) { Permissions.openAccessibility(ctx) }
+                PermissionRow("Usage access", "Required. Sees which app is open, measures screen time.", usageAccess) { Permissions.openUsageAccess(ctx) }
                 Spacer(Modifier.height(18.dp))
-                PermissionRow("Usage access", "Measures screen time for app limits.", usageAccess) { Permissions.openUsageAccess(ctx) }
+                PermissionRow("Display over other apps", "Required. Shows the block and pause screens over other apps.", overlay) { Permissions.openOverlaySettings(ctx) }
+                Spacer(Modifier.height(18.dp))
+                PermissionRow(
+                    "Accessibility service (optional)",
+                    "Only for blocking Reels & Shorts and the Reels counter. Some banking apps won't open while it's on.",
+                    accessibility,
+                ) { Permissions.openAccessibility(ctx) }
                 Spacer(Modifier.height(18.dp))
                 PermissionRow("Notifications", "Focus timer, \"blocking is off\" alerts and the weekly report.", notifications) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)

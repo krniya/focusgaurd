@@ -24,6 +24,9 @@ class HealthStore @Inject constructor(
     fun heartbeat(now: Long = System.currentTimeMillis()) = prefs.edit().putLong(KEY_HEARTBEAT, now).apply()
     fun lastHeartbeat(): Long = prefs.getLong(KEY_HEARTBEAT, 0L)
 
+    /** The optional accessibility service (Reels/Shorts) is switched on. */
+    fun accessibilityOn(): Boolean = com.focusguard.app.Permissions.accessibilityEnabled(context)
+
     fun installedVersion(pkg: String): AppVersion? = try {
         val info = context.packageManager.getPackageInfo(pkg, 0)
         @Suppress("DEPRECATION")

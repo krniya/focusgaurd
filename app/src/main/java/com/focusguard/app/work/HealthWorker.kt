@@ -30,6 +30,7 @@ interface WorkerDeps {
     fun health(): HealthStore
     fun detection(): DetectionRules
     fun goals(): GoalsRepository
+    fun usage(): com.focusguard.app.data.usage.UsageTracker
 }
 
 /**
@@ -60,17 +61,21 @@ class HealthWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         val ctx = applicationContext
         val lastBeat = health.lastHeartbeat()
         if (lastBeat == 0L) return // never set up yet: onboarding handles that, don't nag
-        val enabled = Permissions.accessibilityEnabled(ctx)
+        // Regain-style: Usage access + "Display over other apps" are required; accessibility (Reels/Shorts) is optional.
+        val usageOk = EntryPointAccessors.fromApplication(ctx, WorkerDeps::class.java).usage().hasPermission()
+        val overlayOk = Permissions.canDrawOverlays(ctx)
         val stale = System.currentTimeMillis() - lastBeat > STALE_MS
         when {
-            !enabled -> {
+            !usageOk || !overlayOk -> {
                 Notifier.cancel(ctx, Notifier.ID_SERVICE_KILLED)
                 if (health.shouldAlert("off", ALERT_GAP_MS)) {
                     Notifier.show(
                         ctx, Notifier.ID_SERVICE_OFF, Notifier.CH_ALERTS,
                         "Blocking is off",
-                        "FocusGuard's accessibility service was turned off, so Reels, Shorts and focus blocks aren't working. Tap to turn it back on.",
-                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                        if (!usageOk) "Usage access for FocusGuard was turned off, so app limits, focus mode and schedules aren't working. Tap to turn it back on."
+                        else "\"Display over other apps\" for FocusGuard is off, so block and pause screens can't appear. Tap to allow it.",
+                        if (!usageOk) Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                        else Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${ctx.packageName}")),
                     )
                 }
             }

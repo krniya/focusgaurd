@@ -75,6 +75,7 @@ fun OnboardingScreen(usage: UsageTracker, onFinish: () -> Unit) {
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     val accessibility = remember(tick) { Permissions.accessibilityEnabled(ctx) }
+    val required = remember(tick) { usage.hasPermission() && Permissions.canDrawOverlays(ctx) }
 
     GlowBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -100,7 +101,7 @@ fun OnboardingScreen(usage: UsageTracker, onFinish: () -> Unit) {
             val last = pager.currentPage == PAGES - 1
             val label = when {
                 last -> "Get started"
-                pager.currentPage == 1 && !accessibility -> "Skip for now"
+                pager.currentPage == 1 && !required -> "Skip for now"
                 else -> "Continue"
             }
             CreamCta(
@@ -153,19 +154,22 @@ private fun Feature(icon: ImageVector, title: String, body: String) {
 private fun PermissionsPage(usage: UsageTracker, tick: Int, accessibility: Boolean) {
     val ctx = LocalContext.current
     val usageAccess = remember(tick) { usage.hasPermission() }
+    val overlay = remember(tick) { Permissions.canDrawOverlays(ctx) }
     val notifications = remember(tick) { Permissions.notificationsAllowed(ctx) }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     Text("Permissions", style = MaterialTheme.typography.headlineSmall)
     Text(
-        "Everything runs on your phone. Screen content is only read to spot Reels, Shorts and blocked apps; it's never stored or sent.",
+        "Everything runs on your phone, nothing is sent anywhere. The first two are needed for app limits, focus mode and schedules; accessibility is only for blocking Reels & Shorts.",
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
     )
     FgCard {
-        PermissionItem("Accessibility service", "Required for all blocking.", accessibility) { Permissions.openAccessibility(ctx) }
+        PermissionItem("Usage access", "Required. Sees which app is open, for limits, focus mode and screen time.", usageAccess) { Permissions.openUsageAccess(ctx) }
         Spacer(Modifier.height(18.dp))
-        PermissionItem("Usage access", "For daily app limits and screen time.", usageAccess) { Permissions.openUsageAccess(ctx) }
+        PermissionItem("Display over other apps", "Required. Shows the block and pause screens.", overlay) { Permissions.openOverlaySettings(ctx) }
+        Spacer(Modifier.height(18.dp))
+        PermissionItem("Accessibility service (optional)", "Only for blocking Reels & Shorts. Some banking apps won't open while it's on.", accessibility) { Permissions.openAccessibility(ctx) }
         Spacer(Modifier.height(18.dp))
         PermissionItem("Notifications", "Focus timer, alerts if blocking stops, weekly report.", notifications) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
