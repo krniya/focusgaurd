@@ -110,6 +110,8 @@ class FocusViewModel @Inject constructor(
     private val _screenTime = MutableStateFlow<ScreenTime?>(null)
     val screenTime: StateFlow<ScreenTime?> = _screenTime
 
+    fun hasUsageAccess(): Boolean = usage.hasPermission()
+
     fun refreshUsage() = viewModelScope.launch(Dispatchers.Default) {
         if (!usage.hasPermission()) {
             _screenTime.value = null
@@ -141,7 +143,8 @@ fun FocusScreen(vm: FocusViewModel, onOpenSchedule: () -> Unit, onOpenBlocks: ()
 
     var resumeTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeTick++; vm.refreshUsage() }
-    val accessibilityOn = remember(resumeTick) { Permissions.accessibilityEnabled(ctx) }
+    val usageOn = remember(resumeTick) { vm.hasUsageAccess() }
+    val overlayOn = remember(resumeTick) { Permissions.canDrawOverlays(ctx) }
 
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
@@ -187,11 +190,12 @@ fun FocusScreen(vm: FocusViewModel, onOpenSchedule: () -> Unit, onOpenBlocks: ()
             }
             Spacer(Modifier.height(28.dp))
 
-            if (!accessibilityOn) {
-                FgCard(onClick = { Permissions.openAccessibility(ctx) }) {
+            if (!usageOn || !overlayOn) {
+                FgCard(onClick = { if (!usageOn) Permissions.openUsageAccess(ctx) else Permissions.openOverlaySettings(ctx) }) {
                     ListRow(
                         title = "Blocking is off",
-                        subtitle = "Turn on FocusGuard in Accessibility so it can block Reels, Shorts and apps.",
+                        subtitle = if (!usageOn) "Allow Usage access so FocusGuard can see which app is open."
+                        else "Allow \"Display over other apps\" so FocusGuard can show the block and pause screens.",
                         leading = { Icon(Icons.Rounded.Warning, null, tint = Fg.Orange, modifier = Modifier.size(32.dp)) },
                     )
                 }

@@ -25,6 +25,18 @@ object Permissions {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    /** "Display over other apps": lets the background monitor show the block / pause screens (Regain-style). */
+    fun canDrawOverlays(ctx: Context): Boolean = Settings.canDrawOverlays(ctx)
+
+    fun openOverlaySettings(ctx: Context) {
+        val direct = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")).newTask()
+        try {
+            ctx.startActivity(direct)
+        } catch (e: Exception) {
+            ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).newTask())
+        }
+    }
+
     fun batteryUnrestricted(ctx: Context): Boolean =
         ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
 

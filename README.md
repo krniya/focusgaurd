@@ -1,4 +1,4 @@
-# FocusGuard 1.0.0
+# FocusGuard 1.1.0
 
 Offline Android productivity app: blocks Instagram Reels / YouTube Shorts, and a focus mode that blocks apps you mark as distracting.
 
@@ -27,6 +27,14 @@ app/src/main
     backup/BackupManager.kt       JSON backup/restore (validate first, restore in one transaction)
     ui/screens                    Home, Rules, Apps (TODO), Backup
 ```
+
+## How blocking works (Regain-style, since 1.1.0)
+- **Usage Access + "Display over other apps" (required):** `service/GuardService` reads Android's app-switch events
+  (~every 0.7 s while unlocked) and feeds `service/AppGuard` (focus/schedule blocks, app limits, mindful pause,
+  "limit reached" + Continue, 5-min reminders). Pages are drawn as overlay windows (`overlay/`), like Regain's
+  overlay page, because ColorOS & others block background activity starts.
+- **Accessibility (optional):** only Reels/Shorts blocking + counter, faster detection, split-screen and strict-mode
+  self-protection. Banking apps that refuse to run with third-party accessibility services work while it's off.
 
 ## Features
 - **Focus**: timer sessions (15 min - 2 h) with a progress ring, optional strict mode (can't end early), daily focus goal, screen time and block stats.

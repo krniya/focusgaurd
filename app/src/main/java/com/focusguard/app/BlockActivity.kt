@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -48,37 +49,8 @@ class BlockActivity : ComponentActivity() {
             override fun handleOnBackPressed() = goHome()
         })
 
-        val (title, body) = when (reason) {
-            BlockReason.FOCUS -> "You're in focus mode" to
-                if (until > 0) "$appLabel is blocked until ${formatTime(until)}." else "$appLabel is blocked during your focus session."
-            BlockReason.SCHEDULE -> "Scheduled focus time" to "$appLabel is blocked by one of your schedules."
-            BlockReason.LIMIT -> "Time's up for today" to "You've used your daily time on $appLabel. It unlocks again at midnight."
-            BlockReason.REELS -> "Short videos are blocked" to "Reels and Shorts are turned off."
-            BlockReason.REELS_LIMIT -> "Reels limit reached" to
-                "You've watched ${detail ?: "your"} Reels & Shorts for today. They unlock again at midnight; the rest of the app still works."
-            BlockReason.STRICT -> "Strict mode is on" to
-                (if (until > 0) "FocusGuard settings are locked until ${formatTime(until)}." else "FocusGuard settings are locked until your session ends.")
-        }
-
         setContent {
-            FocusGuardTheme {
-                GlowBackground {
-                    Column(
-                        Modifier.fillMaxSize().padding(32.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        if (pkg != null && reason != BlockReason.STRICT) AppIcon(pkg, 84.dp)
-                        Spacer(Modifier.height(28.dp))
-                        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(12.dp))
-                        Text(body, color = Fg.TextDim, fontSize = 17.sp, textAlign = TextAlign.Center)
-                    }
-                    Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(24.dp)) {
-                        CreamCta("Back to home", onClick = ::goHome, icon = Icons.Rounded.Home)
-                    }
-                }
-            }
+            BlockScreen(reason, appLabel, pkg, until, detail, onHome = ::goHome)
         }
     }
 
@@ -102,5 +74,40 @@ class BlockActivity : ComponentActivity() {
                 .putExtra(EXTRA_PACKAGE, pkg)
                 .putExtra(EXTRA_UNTIL, until)
                 .putExtra(EXTRA_DETAIL, detail)
+    }
+}
+
+/** The "this app is blocked" page: used by [BlockActivity] and by the Regain-style overlay. */
+@Composable
+internal fun BlockScreen(reason: BlockReason, appLabel: String, pkg: String?, until: Long, detail: String?, onHome: () -> Unit) {
+    val (title, body) = when (reason) {
+        BlockReason.FOCUS -> "You're in focus mode" to
+            if (until > 0) "$appLabel is blocked until ${formatTime(until)}." else "$appLabel is blocked during your focus session."
+        BlockReason.SCHEDULE -> "Scheduled focus time" to "$appLabel is blocked by one of your schedules."
+        BlockReason.LIMIT -> "Time's up for today" to "You've used your daily time on $appLabel. It unlocks again at midnight."
+        BlockReason.REELS -> "Short videos are blocked" to "Reels and Shorts are turned off."
+        BlockReason.REELS_LIMIT -> "Reels limit reached" to
+            "You've watched ${detail ?: "your"} Reels & Shorts for today. They unlock again at midnight; the rest of the app still works."
+        BlockReason.STRICT -> "Strict mode is on" to
+            (if (until > 0) "FocusGuard settings are locked until ${formatTime(until)}." else "FocusGuard settings are locked until your session ends.")
+    }
+
+    FocusGuardTheme {
+        GlowBackground {
+            Column(
+                Modifier.fillMaxSize().padding(32.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (pkg != null && reason != BlockReason.STRICT) AppIcon(pkg, 84.dp)
+                Spacer(Modifier.height(28.dp))
+                Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(12.dp))
+                Text(body, color = Fg.TextDim, fontSize = 17.sp, textAlign = TextAlign.Center)
+            }
+            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(24.dp)) {
+                CreamCta("Back to home", onClick = onHome, icon = Icons.Rounded.Home)
+            }
+        }
     }
 }

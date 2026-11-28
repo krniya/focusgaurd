@@ -132,6 +132,7 @@ class BlocksViewModel @Inject constructor(
         _hasUsage.value = usage.hasPermission()
         _usage.value = usage.usageToday()
         if (_apps.value.isEmpty()) _apps.value = installed.list()
+        val a11yOn = health.accessibilityOn()
         _detection.value = features.value.associate { f ->
             val what = f.label.substringAfter(' ')
             val app = f.label.substringBefore(' ')
@@ -139,6 +140,7 @@ class BlocksViewModel @Inject constructor(
             val verified = health.verifiedVersion(f.id)
             f.id to when {
                 installedVersion == null -> DetectionStatus(null, "$app isn't installed")
+                !a11yOn -> DetectionStatus(false, "Needs the optional accessibility service · Settings → Permissions")
                 verified == null -> DetectionStatus(null, "Not checked yet · open $what once to confirm")
                 verified.code == installedVersion.code -> DetectionStatus(true, "Working on $app ${installedVersion.name}")
                 else -> DetectionStatus(false, "$app updated to ${installedVersion.name} · open $what once to re-check")

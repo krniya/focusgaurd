@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-private data class PauseInfo(
+internal data class PauseInfo(
     val label: String,
     val limitMinutes: Int,
     val usedMs: Long,
@@ -81,6 +81,31 @@ private data class PauseInfo(
     val strictLocked: Boolean,
     val strictOn: Boolean,
 )
+
+/** Everything the pause sheet shows (shared by the overlay and this activity). */
+internal suspend fun loadPauseInfo(
+    ctx: Context,
+    pkg: String,
+    repo: FocusRepository,
+    usage: UsageTracker,
+    stats: StatsRepository,
+    settings: SettingsRepository,
+    goals: GoalsRepository,
+): PauseInfo = withContext(Dispatchers.IO) {
+    val limit = repo.getLimit(pkg)
+    val limitMin = limit?.dailyLimitMinutes ?: 0
+    val snap = runCatching { goals.snapshotNow() }.getOrNull()
+    PauseInfo(
+        dayStreak = snap?.streak ?: 0,
+        brokenToday = snap?.today.orEmpty().any { it.met == false },
+        label = AppIcons.label(ctx, pkg),
+        limitMinutes = limitMin,
+        usedMs = usage.usageTodayMs(pkg),
+        streak = if (limitMin > 0) appStreak(stats.usageHistory(pkg), limitMin * 60_000L) else 0,
+        strictLocked = repo.strictLocked.first(),
+        strictOn = settings.current().strictMode,
+    )
+}
 
 /**
  * Regain-style mindful pause: a sheet over the (dimmed) app asking "How long do you want to use?".
@@ -127,21 +152,7 @@ class PauseActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun load(): PauseInfo = withContext(Dispatchers.IO) {
-        val limit = repo.getLimit(pkg)
-        val limitMin = limit?.dailyLimitMinutes ?: 0
-        val snap = runCatching { goals.snapshotNow() }.getOrNull()
-        PauseInfo(
-            dayStreak = snap?.streak ?: 0,
-            brokenToday = snap?.today.orEmpty().any { it.met == false },
-            label = AppIcons.label(this@PauseActivity, pkg),
-            limitMinutes = limitMin,
-            usedMs = usage.usageTodayMs(pkg),
-            streak = if (limitMin > 0) appStreak(stats.usageHistory(pkg), limitMin * 60_000L) else 0,
-            strictLocked = repo.strictLocked.first(),
-            strictOn = settings.current().strictMode,
-        )
-    }
+    private suspend fun load(): PauseInfo = loadPauseInfo(this, pkg, repo, usage, stats, settings, goals)
 
     private fun useFor(minutes: Int) {
         decided = true
@@ -225,7 +236,7 @@ private val BannerBg = Color(0xFF3A3218)
 private val CloseBg = Color(0xFF241A45)
 
 @Composable
-private fun PauseSheet(
+internal fun PauseSheet(
     pkg: String,
     mode: String,
     lastMinutes: Int,
